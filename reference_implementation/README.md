@@ -8,7 +8,7 @@ This is a production-ready implementation of the RAG architecture designed for q
 - **Root Cause Analysis (RCA)**: Trace execution flows and dependencies to debug issues
 - **Multi-Language Support**: Python, Perl, and Bash script analysis
 - **Dependency Tracking**: Understand inter-script relationships
-- **Production-Ready**: FastAPI server, Docker deployment, health checks
+- **Production-Ready**: FastAPI server, VM deployment, systemd services, health checks
 
 ## 🏗️ Architecture
 
@@ -21,60 +21,89 @@ User Query → FastAPI API → RAG Engine → Qdrant (Vector Search)
 ```
 
 **Key Components:**
-- **Qdrant**: Vector database for semantic search
+- **Qdrant**: Vector database for semantic search (installed natively on VM)
 - **Portkey**: Unified API gateway for Claude/GPT models and embeddings
 - **Neo4j** (Optional): Graph database for dependency tracking
-- **FastAPI**: REST API server
+- **FastAPI**: REST API server (managed via systemd)
 
 ## 📋 Prerequisites
 
+- Linux VM (Ubuntu 20.04+, Debian 11+, RHEL 8+, or Rocky Linux 8+)
 - Python 3.10+
-- Docker & Docker Compose (for containerized deployment)
+- Sudo/root access for installation
 - Portkey API key (sign up at [Portkey](https://portkey.ai))
 
 ## 🚀 Quick Start
 
-### 1. Clone and Setup
+### Automated Installation (Recommended)
+
+For production deployment, use the automated VM installation script:
+
+```bash
+# Download installation script
+curl -O https://raw.githubusercontent.com/your-org/ragcodekb/main/vm_deployment/scripts/install_vm.sh
+chmod +x install_vm.sh
+
+# Run installation
+sudo ./install_vm.sh
+```
+
+**This will automatically:**
+- ✅ Install all system dependencies
+- ✅ Install and configure Qdrant
+- ✅ Set up the RAG application
+- ✅ Create systemd services
+- ✅ Configure Nginx (optional)
+
+**See:** [VM Deployment Guide](../VM_DEPLOYMENT_GUIDE.md) for full details
+
+---
+
+### Manual Development Setup
+
+For local development and testing:
+
+#### 1. Install Qdrant
+
+```bash
+# Download and run Qdrant binary
+wget https://github.com/qdrant/qdrant/releases/download/v1.7.4/qdrant-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf qdrant-x86_64-unknown-linux-gnu.tar.gz
+./qdrant &
+```
+
+#### 2. Clone and Setup
 
 ```bash
 # Navigate to reference implementation
 cd reference_implementation
 
 # Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+python3.10 -m venv venv
+source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment
+#### 3. Configure Environment
 
 ```bash
 # Copy example environment file
 cp .env.example .env
 
 # Edit .env and add your Portkey API key
-nano .env  # or use your preferred editor
+nano .env
 ```
 
 **Required Configuration:**
 ```env
 PORTKEY_API_KEY=your_actual_api_key_here
+QDRANT_URL=http://localhost:6333
 SCRIPTS_DIRECTORY=/path/to/your/legacy/scripts
 ```
 
-### 3. Start Infrastructure (Docker)
-
-```bash
-# Start Qdrant and Neo4j
-docker-compose up -d qdrant neo4j
-
-# Verify services are running
-docker-compose ps
-```
-
-### 4. Ingest Your Codebase
+#### 4. Ingest Your Codebase
 
 ```bash
 # Run ingestion pipeline
@@ -105,14 +134,14 @@ Vector dimension: 3072
 Time elapsed: 127.3 seconds
 ```
 
-### 5. Start API Server
+#### 5. Start API Server
 
 ```bash
-# Option A: Run directly
+# Development mode (run directly)
 python api/server.py
 
-# Option B: Use Docker Compose (includes all services)
-docker-compose up -d
+# Production mode (with systemd service - see VM deployment guide)
+sudo systemctl start rag-api
 ```
 
 API will be available at: **http://localhost:8000**

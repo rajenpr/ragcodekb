@@ -1,0 +1,43 @@
+[Unit]
+Description=Qdrant Vector Database
+Documentation=https://qdrant.tech/documentation/
+After=network.target
+
+[Service]
+Type=simple
+User=raguser
+Group=raguser
+WorkingDirectory=/var/lib/qdrant
+
+# Start command - bind to localhost only for security
+ExecStart=/opt/qdrant \
+    --storage-path /var/lib/qdrant/storage \
+    --host 127.0.0.1 \
+    --http-port 6333 \
+    --grpc-port 6334
+
+# Restart policy
+Restart=on-failure
+RestartSec=10
+KillMode=process
+TimeoutStopSec=30
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=qdrant
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/qdrant
+
+# Resource limits
+LimitNOFILE=65535
+MemoryLimit=4G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

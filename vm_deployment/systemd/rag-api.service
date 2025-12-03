@@ -1,0 +1,49 @@
+[Unit]
+Description=Legacy Code RAG API Service
+Documentation=https://github.com/your-org/ragcodekb
+After=network.target qdrant.service
+Wants=qdrant.service
+
+[Service]
+Type=simple
+User=raguser
+Group=raguser
+WorkingDirectory=/opt/rag-system/reference_implementation
+
+# Environment
+Environment="PATH=/opt/rag-system/reference_implementation/venv/bin"
+EnvironmentFile=/opt/rag-system/reference_implementation/.env
+
+# Start command
+ExecStart=/opt/rag-system/reference_implementation/venv/bin/uvicorn \
+    api.server:app \
+    --host 0.0.0.0 \
+    --port 8000 \
+    --workers 4 \
+    --log-level info
+
+# Restart policy
+Restart=on-failure
+RestartSec=10
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Logging
+StandardOutput=append:/var/log/rag-system/app.log
+StandardError=append:/var/log/rag-system/error.log
+SyslogIdentifier=rag-api
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/rag-system /var/lib/qdrant
+
+# Resource limits
+LimitNOFILE=65535
+MemoryLimit=4G
+
+[Install]
+WantedBy=multi-user.target
